@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>統一發票對獎</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#fbccd8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="發票對獎">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+/* 刻意不用 light-dark() 等新語法，舊手機也能正常顯示 */
+:root{color-scheme:light;--paper:#fff;--ink:#2b2126;--soft:#65585e;--line:#e3d8dc;--key:#fff;--keyink:#2b2126;--win:#ffe066}
+:root{--bg:#fbccd8;--fn:#f5a9bd;--on:#4a1526;--mark:#b3245a}
+:root[data-c=purple]{--bg:#dfd0f4;--fn:#c5aeea;--on:#2f1b50;--mark:#6a3db0}
+:root[data-c=blue]{--bg:#c6e1f6;--fn:#9ccaec;--on:#10304b;--mark:#1a5fa3}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--paper:#1d191c;--ink:#f7f0f3;--soft:#c4b8be;--line:#463d42;--key:#2d272b;--keyink:#fff;--win:#ffe066}
+:root:not([data-theme=light]){--bg:#d99cb0;--fn:#c5829a;--on:#2b0a16;--mark:#ff9dbb}
+:root[data-c=purple]:not([data-theme=light]){--bg:#b09ad4;--fn:#9a82c4;--on:#1c0d33;--mark:#ccb0ff}
+:root[data-c=blue]:not([data-theme=light]){--bg:#8fb7d8;--fn:#739fc4;--on:#07192a;--mark:#8fc8ff}
+}
+:root[data-theme=dark]{color-scheme:dark;--paper:#1d191c;--ink:#f7f0f3;--soft:#c4b8be;--line:#463d42;--key:#2d272b;--keyink:#fff;--win:#ffe066}
+:root[data-theme=dark]{--bg:#d99cb0;--fn:#c5829a;--on:#2b0a16;--mark:#ff9dbb}
+:root[data-c=purple][data-theme=dark]{--bg:#b09ad4;--fn:#9a82c4;--on:#1c0d33;--mark:#ccb0ff}
+:root[data-c=blue][data-theme=dark]{--bg:#8fb7d8;--fn:#739fc4;--on:#07192a;--mark:#8fc8ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:18px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:hidden}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:4px solid var(--on);outline-offset:2px}
+.wrap{max-width:520px;margin:0 auto;padding:0 16px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script>try{document.documentElement.dataset.c=localStorage.getItem('color')||'pink'}catch(e){document.documentElement.dataset.c='pink'}</script>
+</head>
+<body>
+<style>
+main{background:var(--bg);color:var(--on);padding:12px 0 20px}
+header{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:0 0 10px}
+h1{font-size:24px;line-height:1.2;margin:0;font-weight:800}
+#cols{display:flex}
+#cols button{width:42px;height:44px;padding:6px;background:none}
+#cols i{display:block;width:30px;height:30px;border-radius:50%;border:3px solid #fff}
+#cols [aria-pressed=true] i{box-shadow:0 0 0 3px var(--on)}
+#snd{flex:none;min-height:44px;padding:0 10px;border-radius:10px;background:var(--fn);color:var(--on);font-size:18px;font-weight:700}
+#snd[aria-pressed=true]{background:#fff;color:#2b2126}
+#tabs{display:flex;gap:8px}
+#tabs button{flex:1;padding:8px 4px;min-height:58px;border-radius:10px;background:var(--fn);color:var(--on);font-size:20px;font-weight:800;line-height:1.25}
+#tabs button small{display:block;font-size:14px;font-weight:500}
+#tabs button[aria-pressed=true]{background:#fff;color:#2b2126}
+#stale{margin:10px 0 0;padding:10px 12px;background:var(--win);color:#2b2126;border-radius:10px;font-weight:700}
+#stale a{color:inherit}
+#show{margin:10px 0;padding:12px 10px;background:var(--paper);color:var(--ink);border-radius:10px;text-align:center;min-height:178px;display:flex;flex-direction:column;justify-content:center}
+#show.win{background:var(--win);color:#2b2126}
+#ask{margin:0;font-size:19px;font-weight:600}
+#slots{display:flex;justify-content:center;gap:8px;margin:8px 0}
+#slots b{width:58px;height:66px;line-height:62px;font-size:50px;font-weight:800;border-bottom:4px solid currentColor;font-variant-numeric:tabular-nums}
+#slots.full{gap:4px}
+#slots.full b{width:36px;height:52px;line-height:50px;font-size:36px}
+#slots b.now{border-color:var(--mark)}
+#show.win #slots b.now{border-color:#d81b60}
+#res{margin:0;font-size:30px;line-height:1.25;font-weight:900;min-height:38px}
+#more{margin:2px 0 0;font-size:17px;font-weight:600}
+#more:empty{display:none}
+#pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#pad button{height:64px;border-radius:10px;background:var(--key);color:var(--keyink);font-size:34px;font-weight:800;line-height:1}
+#pad button.fn{background:var(--fn);color:var(--on);font-size:22px}
+#pad button:active{opacity:.7}
+</style>
+<main><div class="wrap">
+<header><h1>發票對獎</h1><div id="cols" role="group" aria-label="版面顏色"></div><button id="snd" aria-pressed="true">語音開</button></header>
+<div id="tabs" role="group" aria-label="選擇發票月份"></div>
+<p id="stale" hidden>新一期已經開獎，這裡的號碼還沒更新。<a href="https://invoice.etax.nat.gov.tw/">先看財政部網站</a></p>
+<div id="show" aria-live="polite">
+<p id="ask">請按發票最後 3 個數字</p>
+<div id="slots"><b></b><b></b><b></b></div>
+<p id="res"></p>
+<p id="more"></p>
+</div>
+<div id="pad"></div>
+</div></main>
+
+<style>
+section{padding:24px 0 36px}
+#inst{display:block;width:100%;min-height:56px;margin:0 0 20px;border-radius:10px;background:var(--fn);color:var(--on);font-size:21px;font-weight:800}
+#inst[hidden]{display:none}
+h2{font-size:24px;line-height:1.25;margin:0 0 4px;font-weight:800}
+.due{margin:0 0 12px;color:var(--soft)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.row span{font-weight:700}
+.row small{display:block;font-size:16px;font-weight:500;color:var(--soft)}
+.row div{font-size:28px;line-height:1.4;font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
+.row em{font-style:normal;color:var(--mark)}
+h2.sp{margin-top:28px;margin-bottom:8px}
+#small{margin:0;padding:0;list-style:none}
+#small li{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}
+#small b{font-size:20px}
+section p{margin:0 0 10px}
+section a{color:var(--mark)}
+</style>
+<section><div class="wrap">
+<button id="inst" hidden>放到手機桌面</button>
+<h2 id="lt"></h2>
+<p class="due" id="due"></p>
+<div id="list"></div>
+<h2 class="sp">跟頭獎後面幾個數字一樣</h2>
+<ul id="small"></ul>
+<h2 class="sp">怎麼領獎</h2>
+<p>帶身分證和中獎的發票，在領獎期限內去領。</p>
+<p>200 元、1,000 元：四大超商、全聯、美廉社都可以領。</p>
+<p>更大的獎：到第一銀行、彰化銀行或全國農業金庫。</p>
+<p>存在手機載具裡的雲端發票另外還有專屬獎，這裡只對一般獎項。</p>
+<p>號碼來源：<a href="https://invoice.etax.nat.gov.tw/">財政部稅務入口網</a>。領獎前請以財政部公告為準。</p>
+</div></section>
+
+<script>
+{
+/* 號碼來自 numbers.json（自動更新）；下面這份只在第一次讀不到時備用 */
+let DATA=[],NEXT=new Date();
+const load=list=>{
+  DATA=list.map(q=>({name:q.months[0]+'、'+q.months[1]+'月',year:q.roc+'年',special:q.special,grand:q.grand,first:q.first,due:q.due}));
+  const z=list[list.length-1];
+  NEXT=new Date(Date.UTC(z.roc+1911,z.months[1]+2,25,8)); // 下次開獎日 16:00（台灣時間）
+};
+load([
+ {roc:115,months:[7,8],special:'89996565',grand:'91098182',first:['54348835','44991397','06595111'],due:[2027,1,5]},
+ {roc:115,months:[9,10],special:'97606522',grand:'76160702',first:['02096005','28745017','76740352'],due:[2027,3,5]}
+]);
+const PRIZE={8:['頭獎','20 萬元'],7:['二獎','4 萬元'],6:['三獎','1 萬元'],5:['四獎','4,000 元'],4:['五獎','1,000 元'],3:['六獎','200 元']};
+const $=i=>document.getElementById(i);
+const over=p=>new Date()>=new Date(Date.UTC(p.due[0],p.due[1]-1,p.due[2],16));
+const dueText=p=>(p.due[0]-1911)+'年'+p.due[1]+'月'+p.due[2]+'日';
+let s={p:DATA.length-1,tail:'',head:''};
+const judge3=(p,t)=>({top:p.first.some(n=>n.endsWith(t)),big:[p.special,p.grand].some(n=>n.endsWith(t))});
+const judge8=(p,n)=>{
+  if(n===p.special)return['特別獎','1,000 萬元'];
+  if(n===p.grand)return['特獎','200 萬元'];
+  for(let k=8;k>=3;k--)if(p.first.some(f=>f.slice(-k)===n.slice(-k)))return PRIZE[k];
+  return null;
+};
+const draw=()=>{
+  const p=DATA[s.p],j=s.tail.length===3?judge3(p,s.tail):null,full=!!j&&(j.top||j.big),done=full&&s.head.length===5;
+  let ask='請按發票最後 3 個數字',res='',more='',win=false;
+  if(j&&!full){ask='按數字就可以對下一張';res='沒有中獎'}
+  else if(full&&!done){win=true;res=j.top?'中獎了！至少 200 元':'有機會中大獎！';ask='再按前面 5 個數字';more=over(p)?'但是已經過了領獎期限':j.top?'看看是不是更大的獎':'全部一樣才算中'}
+  else if(done){const r=judge8(p,s.head+s.tail);win=!!r;ask=r?'恭喜！這張發票':'可惜，差一點';res=r?r[0]+' '+r[1]:'沒有中獎';more=r?(over(p)?'但是已經過了領獎期限':dueText(p)+'前要去領'):''}
+  $('ask').textContent=ask;$('res').textContent=res;$('more').textContent=more;
+  $('show').className=win?'win':'';
+  $('slots').className=full?'full':'';
+  const d=full?(s.head.padEnd(5,' ')+s.tail):s.tail.padEnd(3,' '),now=full?s.head.length:s.tail.length;
+  $('slots').innerHTML=[...d].map((c,i)=>`<b${i===now&&!done?' class="now"':''}>${c===' '?'&nbsp;':c}</b>`).join('');
+  $('clr').textContent=j?'下一張':'清除';
+  $('tabs').innerHTML=DATA.map((q,i)=>`<button id="tab${i}" data-p="${i}" aria-pressed="${i===s.p}">${q.name}<small>${over(q)?'已過領獎期限':'領到 '+q.due[1]+'月'+q.due[2]+'日'}</small></button>`).join('');
+  $('lt').textContent=p.year+' '+p.name+' 中獎號碼';
+  $('due').textContent=over(p)?'領獎期限 '+dueText(p)+'，已經過期':'領獎期限到 '+dueText(p);
+  const f=n=>n.slice(0,5)+'<em>'+n.slice(5)+'</em>';
+  $('list').innerHTML=[['特別獎','1,000 萬元',[p.special]],['特獎','200 萬元',[p.grand]],['頭獎','20 萬元',p.first]].map(r=>`<div class="row"><span>${r[0]}<small>${r[1]}</small></span><div>${r[2].map(f).join('<br>')}</div></div>`).join('');
+  $('stale').hidden=new Date()<NEXT;
+};
+/* 語音：用手機內建的中文語音；手機沒有語音時改用提示音 */
+const SAY={特別獎:'特別獎，一千萬元',特獎:'特獎，兩百萬元',頭獎:'頭獎，二十萬元',二獎:'二獎，四萬元',三獎:'三獎，一萬元',四獎:'四獎，四千元',五獎:'五獎，一千元',六獎:'六獎，兩百元'};
+const tts=window.speechSynthesis;
+let on=true,ac=null,wait=0,cur=null;
+try{on=localStorage.getItem('voice')!=='off'}catch(e){}
+const voice=()=>{const v=tts.getVoices(),f=x=>v.find(o=>x.test(o.lang));return f(/^(zh|cmn)([-_]Hant)?[-_]TW/i)||f(/^(zh|cmn)([-_]Hans)?[-_]CN/i)};
+if(tts)try{tts.getVoices()}catch(e){}
+const beep=win=>{
+  try{
+    (win?[523,659,784,1047]:[330,262]).forEach((h,i)=>{
+      const o=ac.createOscillator(),g=ac.createGain(),a=ac.currentTime+i*.16;
+      o.frequency.value=h;g.gain.setValueAtTime(.25,a);g.gain.exponentialRampToValueAtTime(.001,a+.3);
+      o.connect(g);g.connect(ac.destination);o.start(a);o.stop(a+.3);
+    });
+  }catch(e){}
+};
+const hush=()=>{clearTimeout(wait);cur=null;if(tts&&(tts.speaking||tts.pending))tts.cancel()};
+const say=(text,win)=>{
+  hush();
+  if(!on)return;
+  try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}
+  if(!tts||!window.SpeechSynthesisUtterance)return beep(win);
+  const u=cur=new SpeechSynthesisUtterance(text),v=voice();
+  u.lang='zh-TW';if(v)u.voice=v;u.rate=.95;
+  u.onstart=()=>{if(cur===u)clearTimeout(wait)};
+  wait=setTimeout(()=>{if(cur===u){hush();beep(win)}},2500);
+  tts.speak(u);
+};
+const tell=()=>{
+  const p=DATA[s.p];
+  if(s.tail.length<3)return;
+  const j=judge3(p,s.tail),late='，但是已經過了領獎期限';
+  if(!j.top&&!j.big)return say('沒有中獎',false);
+  if(!s.head)return j.top?say(over(p)?'這張有中獎'+late:'恭喜中獎！至少兩百元。請再按前面五個數字',true):say('有機會中大獎！請再按前面五個數字',true);
+  if(s.head.length<5)return;
+  const r=judge8(p,s.head+s.tail);
+  if(r)say((over(p)?'這張中了':'恭喜！中了')+SAY[r[0]]+(over(p)?late:''),true);else say('可惜，沒有中獎',false);
+};
+const COLORS=[['pink','粉色','#f78fae'],['purple','紫色','#b48ce8'],['blue','藍色','#74b4ea']];
+const root=document.documentElement;
+const paint=()=>{$('cols').innerHTML=COLORS.map(c=>`<button id="c-${c[0]}" data-c="${c[0]}" aria-label="${c[1]}" aria-pressed="${root.dataset.c===c[0]}"><i style="background:${c[2]}"></i></button>`).join('')};
+$('cols').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;root.dataset.c=b.dataset.c;try{localStorage.setItem('color',b.dataset.c)}catch(e){}paint();$('c-'+b.dataset.c).focus({preventScroll:true})});
+paint();
+const label=()=>{$('snd').textContent='語音'+(on?'開':'關');$('snd').setAttribute('aria-pressed',on)};
+$('snd').addEventListener('click',()=>{on=!on;try{localStorage.setItem('voice',on?'on':'off')}catch(e){}label();if(on)say('語音已經打開',true);else hush()});
+label();
+const press=k=>{
+  const was=s.tail+'/'+s.head;hush();
+  const p=DATA[s.p],j=s.tail.length===3?judge3(p,s.tail):null,full=!!j&&(j.top||j.big);
+  if(k==='c'){s.tail=s.head=''}
+  else if(k==='b'){if(s.head)s.head=s.head.slice(0,-1);else s.tail=s.tail.slice(0,-1)}
+  else if(full){if(s.head.length<5)s.head+=k}
+  else if(j)s.tail=k;
+  else s.tail+=k;
+  draw();
+  if(k!=='c'&&k!=='b'&&was!==s.tail+'/'+s.head)tell();
+};
+$('pad').innerHTML=['1','2','3','4','5','6','7','8','9','c','0','b'].map(k=>k==='c'?'<button class="fn" id="clr" data-k="c">清除</button>':k==='b'?'<button class="fn" data-k="b">倒退</button>':`<button data-k="${k}">${k}</button>`).join('');
+$('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)press(b.dataset.k)});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){hush();s={p:+b.dataset.p,tail:'',head:''};draw()}});
+addEventListener('keydown',e=>{if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('b');else if(e.key==='Escape')press('c')});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw()});
+$('small').innerHTML=[7,6,5,4,3].map(k=>`<li><span>後 ${k} 個一樣，${PRIZE[k][0]}</span><b>${PRIZE[k][1]}</b></li>`).join('');
+draw();
+const ok=q=>q&&[q.special,q.grand,...q.first].every(n=>/^\d{8}$/.test(n))&&q.first.length===3&&q.months.length===2&&q.due.length===3;
+let seen='';
+const refresh=()=>fetch('numbers.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
+  const key=JSON.stringify(d.periods);
+  if(key===seen||!d.periods.length||!d.periods.every(ok))return;
+  seen=key;
+  const mine=DATA[s.p].year+DATA[s.p].name,last=s.p===DATA.length-1;
+  load(d.periods);
+  const i=DATA.findIndex(q=>q.year+q.name===mine);
+  if(i>=0&&(s.tail||!last))s.p=i;else s={p:DATA.length-1,tail:'',head:''};
+  draw();
+}).catch(()=>{});
+refresh();
+addEventListener('online',refresh);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+let inst=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e;$('inst').hidden=false});
+addEventListener('appinstalled',()=>{$('inst').hidden=true});
+$('inst').addEventListener('click',()=>{if(inst){inst.prompt();inst=null;$('inst').hidden=true}});
+}
+</script>
+</body>
+</html>
