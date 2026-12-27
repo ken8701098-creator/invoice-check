@@ -114,7 +114,7 @@ section a{color:var(--mark)}
 <p>帶身分證和中獎的發票，在領獎期限內去領。</p>
 <p>200 元、1,000 元：四大超商、全聯、美廉社都可以領。</p>
 <p>更大的獎：到第一銀行、彰化銀行或全國農業金庫。</p>
-<p>相機可以認 QR Code，也可以認印刷的發票號碼。手寫或字太淡的發票，請用按的。</p>
+<p>相機可以認 QR Code，也可以認印刷的發票號碼。傳統發票請讓上面的號碼和日期都進到畫面。手寫或字太淡的發票，請用按的。</p>
 <p>存在手機載具裡的雲端發票另外還有專屬獎，這裡只對一般獎項。</p>
 <p>號碼來源：<a href="https://invoice.etax.nat.gov.tw/">財政部稅務入口網</a>。領獎前請以財政部公告為準。</p>
 </div></section>
@@ -147,6 +147,7 @@ section a{color:var(--mark)}
 #out button{flex:1;min-height:56px;border-radius:10px;background:var(--fn);color:var(--on);font-size:21px;font-weight:800}
 #next[hidden]{display:none}
 </style>
+<script src="read.js"></script>
 <div id="cam" role="dialog" aria-modal="true" aria-label="掃描發票" hidden>
 <div id="view"><video id="vid" playsinline muted></video><div id="line"></div><svg id="marks" aria-hidden="true"></svg><span id="ring" hidden></span><p id="tip"></p><button id="lens" hidden>換鏡頭</button><button id="lamp" aria-pressed="false" hidden>開燈</button></div>
 <div id="out" aria-live="polite"><p id="cnum"></p><p id="cres"></p><p id="cmore"></p><div><button id="next">對下一張</button><button id="photo">拍照辨識</button><button id="shut">改用按的</button></div><input id="file" type="file" accept="image/*" capture="environment" hidden></div>
@@ -343,52 +344,43 @@ const focus=async(my,x=.5,y=.5)=>{
 };
 /* ===== 認印刷的發票號碼（沒有 QR Code 或掃不到時用），全部在手機裡處理 ===== */
 let votes={},qrAt=0,eye=null,seenAt=0;
-const ov=document.createElement('canvas'),ox=ov.getContext('2d');
+const ov=document.createElement('canvas'),ox=ov.getContext('2d',{willReadFrequently:true});
 const eyes=()=>eye||(eye=(async()=>{
   const U=f=>new URL('ocr/'+f,document.baseURI).href;
   if(!window.Tesseract)await new Promise((yes,no)=>{const k=document.createElement('script');k.src='ocr/tesseract.min.js';k.onload=yes;k.onerror=no;document.head.appendChild(k)});
   const w=await Tesseract.createWorker('eng',1,{workerPath:U('worker.min.js'),corePath:U('core.wasm.js'),langPath:U('').replace(/\/$/,''),workerBlobURL:false,cacheMethod:'none',errorHandler:()=>{}});
-  await w.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-'});
+  await w.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-/.'});
   return w;
 })().catch(e=>{eye=null;throw e}));
-/* 讀出號碼；月份從「年月日」或「09-10月」判斷，兩者不一致就當作沒讀到 */
-const text=x=>{
-  x=x.replace(/ /g,'');
-  const m=/(?:^|[^A-Z0-9])([A-Z]{2})-?(\d{8})(?!\d)/.exec('\n'+x);
-  if(!m)return null;
-  const now=new Date(),d=/20(2\d)-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])/.exec(x);
-  let id=0,pair=0;
-  if(d){const mm=+d[2];id=(2000+ +d[1]-1911)*100+mm-(mm%2?0:1)}
-  for(const a of x.matchAll(/(0[13579]|11)-(0[2468]|1[02])/g))if(+a[2]===+a[1]+1){
-    // 年份取「不晚於今天」最近的一次
-    const mo=+a[1];pair=(now.getFullYear()-1911-(mo>now.getMonth()+1?1:0))*100+mo;break;
-  }
-  if(id&&pair&&id%100!==pair%100)id=pair=0;
-  return{no:m[1]+'-'+m[2],n:m[2],id:id||pair};
-};
 const near=(a,b)=>a.length===b.length&&[...a].filter((c,i)=>c!==b[i]).length<=2;
 const vote=(o,need)=>{
   const now=Date.now();seenAt=now;
   if(o.no.slice(3)===lastNo.slice(3)){lastAt=now;return}
   if(now-qrAt<3000||(near(o.n,lastNo.slice(3))&&now-lastAt<6000))return;
   const v=votes[o.n]||(votes[o.n]={c:0,ids:{}});
-  v.c++;if(o.id)v.ids[o.id]=(v.ids[o.id]||0)+1;
-  const id=+(Object.entries(v.ids).find(e=>e[1]>=need)||[0])[0];
-  if(v.c<need||(!id&&v.c<need*2))return;
+  v.c+=o.w;if(o.id)v.ids[o.id]=(v.ids[o.id]||0)+1;
+  // 同時讀到只差幾個字的號碼，代表看不太清楚，要多讀一次才算
+  const rival=Object.keys(votes).some(n=>n!==o.n&&[...n].filter((c,i)=>c!==o.n[i]).length<=3&&votes[n].c>=v.c-1);
+  const ids=Object.entries(v.ids).sort((a,b)=>b[1]-a[1]),id=ids.length?+ids[0][0]:0;
+  if(v.c<need+(rival?1:0)+(id?0:1.5))return;
   const use=id||DATA[s.p].id;
   found({no:o.no,n:o.n,id:use,roc:Math.floor(use/100),mo:use%100,guess:!id});
 };
-const read=async(w,mode)=>{await w.setParameters({tessedit_pageseg_mode:mode});return text((await w.recognize(ov)).data.text)};
+const read=async(w,mode)=>{clean(ov,ox);await w.setParameters({tessedit_pageseg_mode:mode});return textOf((await w.recognize(ov)).data.text)};
+/* 每次換一種看法：[版面模式, 寬度, 轉幾度, 高度範圍]，歪的、淡的、字小的都有機會讀到 */
+const WAYS=[['6',1000,0,.7],['11',1000,0,.7],['6',1000,-5,.7],['6',1000,5,.7],['6',1300,0,.7],['11',1100,0,9]];
 const watch=async my=>{
   let w;try{w=await eyes()}catch(e){return}
   const v=$('vid'),b=$('view');let n=0;
   while(live&&live.my===my){
     if(!hold&&v.videoWidth&&!document.hidden&&Date.now()-qrAt>2500){
-      // 只讀螢幕上看得到的範圍：兩次讀中間、一次讀整個畫面
-      const k=Math.max(b.clientWidth/v.videoWidth,b.clientHeight/v.videoHeight)*live.soft,W=b.clientWidth/k,all=n++%3===2,H=all?b.clientHeight/k:Math.min(b.clientHeight/k,W*.7),z=Math.min(1.6,(all?900:1000)/W);
+      // 只讀螢幕上看得到的範圍
+      const [mode,max,rot,tall]=WAYS[n++%WAYS.length],k=Math.max(b.clientWidth/v.videoWidth,b.clientHeight/v.videoHeight)*live.soft;
+      const W=b.clientWidth/k,H=Math.min(b.clientHeight/k,W*tall),z=Math.min(1.8,max/W);
       ov.width=Math.round(W*z);ov.height=Math.round(H*z);
-      ox.drawImage(v,(v.videoWidth-W)/2,(v.videoHeight-H)/2,W,H,0,0,ov.width,ov.height);
-      let o=null;try{o=await read(w,all?'11':'6')}catch(e){}
+      ox.translate(ov.width/2,ov.height/2);ox.rotate(rot*Math.PI/180);ox.scale(z,z);
+      ox.drawImage(v,-v.videoWidth/2,-v.videoHeight/2);ox.setTransform(1,0,0,1,0,0);
+      let o=null;try{o=await read(w,mode)}catch(e){}
       if(!live||live.my!==my)return;
       if(o&&!hold)vote(o,2);
     }
@@ -415,7 +407,7 @@ const loop=async(my,scan)=>{
       }
       if(now-blank>3000&&now-kick>5000){kick=now;focus(my)}
     }
-    await new Promise(f=>setTimeout(f,70));
+    await new Promise(f=>setTimeout(f,Date.now()-blank>2000||seenAt>blank-1?220:70)); // 沒看到 QR Code 就慢一點，把力氣留給認號碼
   }
 };
 const stop=()=>{if(live&&live.s)live.s.getTracks().forEach(x=>x.stop());live=null;$('vid').srcObject=null;$('vid').style.transform='';$('marks').innerHTML='';$('lamp').hidden=$('lens').hidden=$('ring').hidden=true};
@@ -516,7 +508,7 @@ $('file').addEventListener('change',async()=>{
         ov.width=Math.round(W*k);ov.height=Math.round(H*k);ox.drawImage(im,(im.width-W)/2,(im.height-H)/2,W,H,0,0,ov.width,ov.height);
         const o=await read(w,mode);
         if(!o)continue;
-        const a=hit[o.n]||(hit[o.n]={c:0,id:0});a.c++;a.id=a.id||o.id;
+        const a=hit[o.n]||(hit[o.n]={c:0,id:0});a.c+=o.w;a.id=a.id||o.id;
         if(a.c>=2){const use=a.id||DATA[s.p].id;q={no:o.no,n:o.n,id:use,roc:Math.floor(use/100),mo:use%100,guess:!a.id};break}
       }
     }
