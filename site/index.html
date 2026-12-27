@@ -206,7 +206,7 @@ const draw=()=>{
   let ask='請按發票最後 3 個數字',res='',more='',win=false;
   if(j&&!full){ask='按數字就可以對下一張';res='沒有中獎'}
   else if(full&&!done){win=true;res=j.top?'中獎了！至少 200 元':'有機會中大獎！';ask='再按前面 5 個數字';more=over(p)?'但是已經過了領獎期限':j.top?'看看是不是更大的獎':'全部一樣才算中'}
-  else if(done){const r=judge8(p,s.head+s.tail);win=!!r;ask=r?'恭喜！這張發票':'可惜，差一點';res=r?r[0]+' '+r[1]:'沒有中獎';more=r?(over(p)?'但是已經過了領獎期限':dueText(p)+'前要去領'):''}
+  else if(done){const r=judge8(p,s.head+s.tail);win=!!r;ask=r?'恭喜！按數字可以對下一張':'可惜，按數字可以對下一張';res=r?r[0]+' '+r[1]:'沒有中獎';more=r?(over(p)?'但是已經過了領獎期限':dueText(p)+'前要去領'):''}
   $('ask').textContent=ask;$('res').textContent=res;$('more').textContent=more;
   $('show').className=win?'win':'';
   $('slots').className=full?'full':'';
@@ -266,12 +266,14 @@ paint();
 const label=()=>{$('snd').textContent='語音'+(on?'開':'關');$('snd').setAttribute('aria-pressed',on)};
 $('snd').addEventListener('click',()=>{on=!on;try{localStorage.setItem('voice',on?'on':'off')}catch(e){}label();if(on)say('語音已經打開',true);else hush()});
 label();
+let doneAt=0;
 const press=k=>{
   const was=s.tail+'/'+s.head;hush();
   const p=DATA[s.p],j=s.tail.length===3?judge3(p,s.tail):null,full=!!j&&(j.top||j.big);
   if(k==='c'){s.tail=s.head=''}
   else if(k==='b'){if(s.head)s.head=s.head.slice(0,-1);else s.tail=s.tail.slice(0,-1)}
-  else if(full){if(s.head.length<5)s.head+=k}
+  else if(full&&s.head.length<5){s.head+=k;if(s.head.length===5)doneAt=Date.now()}
+  else if(full){if(Date.now()-doneAt<600)return;s.head='';s.tail=k} // 剛出結果的瞬間多按到不算，免得中獎畫面被蓋掉
   else if(j)s.tail=k;
   else s.tail+=k;
   draw();
