@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>統一發票對獎</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#fbccd8">
+<meta name="theme-color" content="#0d0610">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="發票對獎">
@@ -14,19 +14,11 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
 /* 刻意不用 light-dark() 等新語法，舊手機也能正常顯示 */
-:root{color-scheme:light;--paper:#fff;--ink:#2b2126;--soft:#65585e;--line:#e3d8dc;--key:#fff;--keyink:#2b2126;--win:#ffe066}
-:root{--bg:#fbccd8;--fn:#f5a9bd;--on:#4a1526;--mark:#b3245a}
-:root[data-c=purple]{--bg:#dfd0f4;--fn:#c5aeea;--on:#2f1b50;--mark:#6a3db0}
-:root[data-c=blue]{--bg:#c6e1f6;--fn:#9ccaec;--on:#10304b;--mark:#1a5fa3}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--paper:#1d191c;--ink:#f7f0f3;--soft:#c4b8be;--line:#463d42;--key:#2d272b;--keyink:#fff;--win:#ffe066}
-:root:not([data-theme=light]){--bg:#d99cb0;--fn:#c5829a;--on:#2b0a16;--mark:#ff9dbb}
-:root[data-c=purple]:not([data-theme=light]){--bg:#b09ad4;--fn:#9a82c4;--on:#1c0d33;--mark:#ccb0ff}
-:root[data-c=blue]:not([data-theme=light]){--bg:#8fb7d8;--fn:#739fc4;--on:#07192a;--mark:#8fc8ff}
-}
-:root[data-theme=dark]{color-scheme:dark;--paper:#1d191c;--ink:#f7f0f3;--soft:#c4b8be;--line:#463d42;--key:#2d272b;--keyink:#fff;--win:#ffe066}
-:root[data-theme=dark]{--bg:#d99cb0;--fn:#c5829a;--on:#2b0a16;--mark:#ff9dbb}
-:root[data-c=purple][data-theme=dark]{--bg:#b09ad4;--fn:#9a82c4;--on:#1c0d33;--mark:#ccb0ff}
-:root[data-c=blue][data-theme=dark]{--bg:#8fb7d8;--fn:#739fc4;--on:#07192a;--mark:#8fc8ff}
+/* 霓虹風格：不管手機是淺色或深色模式都用同一套深底，字一律白或亮色 */
+:root{color-scheme:dark;--paper:var(--bg);--ink:#fff;--soft:#c9c3d6;--line:rgba(255,255,255,.16);--key:rgba(255,255,255,.04);--keyink:#fff;--on:#fff;--win:#ffe94a;--fn:var(--deep)}
+:root{--neon:#ff4fa3;--mark:#ff9ccb;--bg:#0d0610;--deep:#25101f}
+:root[data-c=purple]{--neon:#b06bff;--mark:#d3b0ff;--bg:#0a0616;--deep:#1b1033}
+:root[data-c=blue]{--neon:#2cc4ff;--mark:#9be4ff;--bg:#040a14;--deep:#0c2036}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--paper);color:var(--ink);font:18px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:hidden}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -147,6 +139,37 @@ section a{color:var(--mark)}
 #out button{flex:1;min-height:56px;border-radius:10px;background:var(--fn);color:var(--on);font-size:21px;font-weight:800}
 #next[hidden]{display:none}
 </style>
+<style>
+main{background:radial-gradient(120% 60% at 50% 0,var(--deep),var(--bg) 75%)}
+h1{text-shadow:0 0 6px var(--neon),0 0 18px var(--neon),0 0 36px var(--neon)}
+#cols i{border-color:#0a0610;box-shadow:0 0 10px currentColor}
+#cols [aria-pressed=true] i{box-shadow:0 0 0 3px #fff,0 0 16px 3px var(--neon)}
+#snd,#snd[aria-pressed=true],#tabs button,#pad button.fn,#inst,#out button{background:var(--deep);color:var(--mark);border:2px solid var(--neon)}
+#snd[aria-pressed=false]{color:#bbb4c8;border-color:#5b5568}
+#tabs button{border-color:#5b5568;color:#cfc8dc}
+#tabs button[aria-pressed=true]{background:var(--deep);color:#fff;border-color:var(--neon);box-shadow:0 0 12px var(--neon)}
+#show{background:#050308;border:2px solid var(--neon);box-shadow:0 0 14px var(--neon),inset 0 0 18px rgba(255,255,255,.05)}
+#slots b{border-color:#8a8398;text-shadow:0 0 10px var(--neon),0 0 22px var(--neon)}
+#slots b.now{border-color:var(--neon)}
+#show.win,#out.win{background:#151002;color:var(--win);border-color:var(--win)}
+#show.win{box-shadow:0 0 22px var(--win),inset 0 0 24px rgba(255,233,74,.18);animation:glow .5s ease-in-out 4 alternate}
+#show.win #slots b{border-color:#a8993a;text-shadow:0 0 12px var(--win)}
+#show.win #slots b.now{border-color:#fff}
+#show.win #res,#out.win #cres{text-shadow:0 0 8px var(--win),0 0 24px var(--win)}
+@keyframes glow{to{box-shadow:0 0 44px 6px var(--win),inset 0 0 34px rgba(255,233,74,.35)}}
+#go{background:var(--neon);color:#0a0610;box-shadow:0 0 18px var(--neon)}
+#pad button{border:2px solid var(--neon);box-shadow:inset 0 0 12px rgba(255,255,255,.04);text-shadow:0 0 10px var(--neon)}
+#pad button:active{opacity:1;background:var(--neon);color:#0a0610;box-shadow:0 0 22px var(--neon);text-shadow:none}
+#pad button.fn{text-shadow:none}
+section{border-top:2px solid var(--neon);box-shadow:0 -6px 18px -8px var(--neon)}
+section h2,.row em{text-shadow:0 0 12px var(--neon)}
+#stale{box-shadow:0 0 16px var(--win)}
+#out{border-top:2px solid var(--neon);box-shadow:0 -4px 20px var(--neon)}
+#out.win{box-shadow:0 -4px 30px var(--win)}
+#line{background:var(--neon);box-shadow:0 0 20px 6px var(--neon)}
+#lamp,#lens{background:#0a0610;color:#fff;border:2px solid var(--neon)}
+:focus-visible{outline-color:#fff}
+</style>
 <script src="read.js"></script>
 <div id="cam" role="dialog" aria-modal="true" aria-label="掃描發票" hidden>
 <div id="view"><video id="vid" playsinline muted></video><div id="line"></div><svg id="marks" aria-hidden="true"></svg><span id="ring" hidden></span><p id="tip"></p><button id="lens" hidden>換鏡頭</button><button id="lamp" aria-pressed="false" hidden>開燈</button></div>
@@ -235,9 +258,9 @@ const tell=()=>{
   const r=judge8(p,s.head+s.tail);
   if(r)say((over(p)?'這張中了':'恭喜！中了')+SAY[r[0]]+(over(p)?late:''),true);else say('可惜，沒有中獎',false);
 };
-const COLORS=[['pink','粉色','#f78fae'],['purple','紫色','#b48ce8'],['blue','藍色','#74b4ea']];
+const COLORS=[['pink','粉色','#ff4fa3'],['purple','紫色','#b06bff'],['blue','藍色','#2cc4ff']];
 const root=document.documentElement;
-const paint=()=>{$('cols').innerHTML=COLORS.map(c=>`<button id="c-${c[0]}" data-c="${c[0]}" aria-label="${c[1]}" aria-pressed="${root.dataset.c===c[0]}"><i style="background:${c[2]}"></i></button>`).join('')};
+const paint=()=>{$('cols').innerHTML=COLORS.map(c=>`<button id="c-${c[0]}" data-c="${c[0]}" aria-label="${c[1]}" aria-pressed="${root.dataset.c===c[0]}"><i style="background:${c[2]};color:${c[2]}"></i></button>`).join('')};
 $('cols').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;root.dataset.c=b.dataset.c;try{localStorage.setItem('color',b.dataset.c)}catch(e){}paint();$('c-'+b.dataset.c).focus({preventScroll:true})});
 paint();
 const label=()=>{$('snd').textContent='語音'+(on?'開':'關');$('snd').setAttribute('aria-pressed',on)};
@@ -286,8 +309,8 @@ const verdict=q=>{
 };
 const show=(num,res,more,win)=>{$('cnum').textContent=num;$('cres').textContent=res;$('cmore').textContent=more;$('out').className=win?'win':'';$('next').hidden=!win;$('photo').hidden=!!win;hold=!!win;$('cam').className=win?'halt':''};
 const found=q=>{
-  const now=Date.now(),same=q.no===lastNo&&now-lastAt<6000;
-  lastNo=q.no;lastAt=now;
+  const now=Date.now(),same=q.n===lastNo&&now-lastAt<6000;
+  lastNo=q.n;lastAt=now;
   if(same)return;
   const v=verdict(q);
   votes={};
@@ -355,18 +378,18 @@ const eyes=()=>eye||(eye=(async()=>{
 const near=(a,b)=>a.length===b.length&&[...a].filter((c,i)=>c!==b[i]).length<=2;
 const vote=(o,need)=>{
   const now=Date.now();seenAt=now;
-  if(o.no.slice(3)===lastNo.slice(3)){lastAt=now;return}
-  if(now-qrAt<3000||(near(o.n,lastNo.slice(3))&&now-lastAt<6000))return;
+  if(o.n===lastNo){lastAt=now;return}
+  if(now-qrAt<3000||(near(o.n,lastNo)&&now-lastAt<6000))return;
   const v=votes[o.n]||(votes[o.n]={c:0,ids:{}});
-  v.c+=o.w;if(o.id)v.ids[o.id]=(v.ids[o.id]||0)+1;
+  v.c+=o.w;if(o.id)v.ids[o.id]=(v.ids[o.id]||0)+o.iw;
   // 同時讀到只差幾個字的號碼，代表看不太清楚，要多讀一次才算
   const rival=Object.keys(votes).some(n=>n!==o.n&&[...n].filter((c,i)=>c!==o.n[i]).length<=3&&votes[n].c>=v.c-1);
-  const ids=Object.entries(v.ids).sort((a,b)=>b[1]-a[1]),id=ids.length?+ids[0][0]:0;
+  const ids=Object.entries(v.ids).sort((a,b)=>b[1]-a[1]),id=ids.length&&ids[0][1]>=1?+ids[0][0]:0;
   if(v.c<need+(rival?1:0)+(id?0:1.5))return;
   const use=id||DATA[s.p].id;
   found({no:o.no,n:o.n,id:use,roc:Math.floor(use/100),mo:use%100,guess:!id});
 };
-const read=async(w,mode)=>{clean(ov,ox);await w.setParameters({tessedit_pageseg_mode:mode});return textOf((await w.recognize(ov)).data.text)};
+const read=(w,mode)=>look(ov,ox,mode,async(c,m,list)=>{await w.setParameters({tessedit_pageseg_mode:m,tessedit_char_whitelist:list});return(await w.recognize(c)).data.text});
 /* 每次換一種看法：[版面模式, 寬度, 轉幾度, 高度範圍]，歪的、淡的、字小的都有機會讀到 */
 const WAYS=[['6',1000,0,.7],['11',1000,0,.7],['6',1000,-5,.7],['6',1000,5,.7],['6',1300,0,.7],['11',1100,0,9]];
 const watch=async my=>{

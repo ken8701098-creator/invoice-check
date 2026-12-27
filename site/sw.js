@@ -1,5 +1,5 @@
 // 有網路就拿最新的，沒網路（或 4 秒沒回應）就用上次存在手機裡的
-const C='invoice-v4',FILES=['./','index.html','numbers.json','manifest.webmanifest','icon-192.png','icon-512.png','read.js','zxing.js','zxing_reader.wasm'];
+const C='invoice-v5',FILES=['./','index.html','numbers.json','manifest.webmanifest','icon-192.png','icon-512.png','read.js','zxing.js','zxing_reader.wasm'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
