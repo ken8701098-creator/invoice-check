@@ -65,8 +65,9 @@ h1{font-size:24px;line-height:1.2;margin:0;font-weight:800}
 #res{margin:0;font-size:30px;line-height:1.25;font-weight:900;min-height:38px}
 #more{margin:2px 0 0;font-size:17px;font-weight:600}
 #more:empty{display:none}
+#go{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:52px;margin:0 0 10px;border-radius:10px;background:var(--on);color:var(--bg);font-size:21px;font-weight:800}
 #pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-#pad button{height:64px;border-radius:10px;background:var(--key);color:var(--keyink);font-size:34px;font-weight:800;line-height:1}
+#pad button{height:58px;border-radius:10px;background:var(--key);color:var(--keyink);font-size:34px;font-weight:800;line-height:1}
 #pad button.fn{background:var(--fn);color:var(--on);font-size:22px}
 #pad button:active{opacity:.7}
 </style>
@@ -80,6 +81,7 @@ h1{font-size:24px;line-height:1.2;margin:0;font-weight:800}
 <p id="res"></p>
 <p id="more"></p>
 </div>
+<button id="go"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4M7 12h10"/></svg>用相機掃描發票</button>
 <div id="pad"></div>
 </div></main>
 
@@ -112,16 +114,42 @@ section a{color:var(--mark)}
 <p>帶身分證和中獎的發票，在領獎期限內去領。</p>
 <p>200 元、1,000 元：四大超商、全聯、美廉社都可以領。</p>
 <p>更大的獎：到第一銀行、彰化銀行或全國農業金庫。</p>
+<p>相機只能掃有兩個方塊條碼的電子發票。手寫或沒有方塊的發票，請用按的。</p>
 <p>存在手機載具裡的雲端發票另外還有專屬獎，這裡只對一般獎項。</p>
 <p>號碼來源：<a href="https://invoice.etax.nat.gov.tw/">財政部稅務入口網</a>。領獎前請以財政部公告為準。</p>
 </div></section>
+
+<style>
+#cam{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;background:#000;color:#fff}
+#cam[hidden]{display:none}
+#view{position:relative;flex:1;overflow:hidden}
+#view video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#box{position:absolute;left:6%;right:6%;top:50%;height:46vw;max-height:60%;transform:translateY(-50%);border:4px solid #fff;border-radius:16px;box-shadow:0 0 0 2000px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:space-evenly}
+#box i{width:30%;aspect-ratio:1;border:3px dashed rgba(255,255,255,.75);border-radius:8px}
+#tip{position:absolute;left:12px;right:12px;top:14px;margin:0;text-align:center;font-size:22px;line-height:1.35;font-weight:800;text-shadow:0 1px 4px #000}
+#lamp{position:absolute;right:14px;bottom:14px;min-height:48px;padding:0 16px;border-radius:10px;background:#fff;color:#2b2126;font-size:18px;font-weight:700}
+#lamp[hidden]{display:none}
+#out{background:var(--paper);color:var(--ink);padding:12px 16px 16px;text-align:center}
+#out.win{background:var(--win);color:#2b2126}
+#out p{margin:0}
+#cnum{font-size:18px;font-weight:600;min-height:27px;font-variant-numeric:tabular-nums}
+#cres{font-size:30px;line-height:1.3;font-weight:900;min-height:39px}
+#cmore{font-size:17px;font-weight:600;min-height:26px}
+#out div{display:flex;gap:10px;margin-top:10px}
+#out button{flex:1;min-height:56px;border-radius:10px;background:var(--fn);color:var(--on);font-size:21px;font-weight:800}
+#next[hidden]{display:none}
+</style>
+<div id="cam" role="dialog" aria-modal="true" aria-label="掃描發票" hidden>
+<div id="view"><video id="vid" playsinline muted></video><div id="box"><i></i><i></i></div><p id="tip"></p><button id="lamp" aria-pressed="false" hidden>開燈</button></div>
+<div id="out" aria-live="polite"><p id="cnum"></p><p id="cres"></p><p id="cmore"></p><div><button id="next">對下一張</button><button id="shut">改用按的</button></div></div>
+</div>
 
 <script>
 {
 /* 號碼來自 numbers.json（自動更新）；下面這份只在第一次讀不到時備用 */
 let DATA=[],NEXT=new Date();
 const load=list=>{
-  DATA=list.map(q=>({name:q.months[0]+'、'+q.months[1]+'月',year:q.roc+'年',special:q.special,grand:q.grand,first:q.first,due:q.due}));
+  DATA=list.map(q=>({name:q.months[0]+'、'+q.months[1]+'月',year:q.roc+'年',special:q.special,grand:q.grand,first:q.first,due:q.due,id:q.roc*100+q.months[0]}));
   const z=list[list.length-1];
   NEXT=new Date(Date.UTC(z.roc+1911,z.months[1]+2,25,8)); // 下次開獎日 16:00（台灣時間）
 };
@@ -220,10 +248,102 @@ const press=k=>{
 $('pad').innerHTML=['1','2','3','4','5','6','7','8','9','c','0','b'].map(k=>k==='c'?'<button class="fn" id="clr" data-k="c">清除</button>':k==='b'?'<button class="fn" data-k="b">倒退</button>':`<button data-k="${k}">${k}</button>`).join('');
 $('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)press(b.dataset.k)});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){hush();s={p:+b.dataset.p,tail:'',head:''};draw()}});
-addEventListener('keydown',e=>{if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('b');else if(e.key==='Escape')press('c')});
+addEventListener('keydown',e=>{if(!$('cam').hidden){if(e.key==='Escape')$('shut').click();return}if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('b');else if(e.key==='Escape')press('c')});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw()});
 $('small').innerHTML=[7,6,5,4,3].map(k=>`<li><span>後 ${k} 個一樣，${PRIZE[k][0]}</span><b>${PRIZE[k][1]}</b></li>`).join('');
 draw();
+/* ===== 相機掃描：讀電子發票左邊的 QR Code，自動判斷月份並對 8 碼 ===== */
+const HINT='把發票下面的兩個方塊放進白框';
+let live=null,busy=0,lastNo='',lastAt=0,hold=false,reader=null,turn=0,rightSeen=0;
+const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+const parse=x=>{
+  const m=/^([A-Z]{2})(\d{8})(\d{3})(\d{2})(\d{2})\d{4}/.exec(x);
+  if(!m||+m[4]<1||+m[4]>12)return null;
+  const mo=+m[4]-(+m[4]%2?0:1),buyer=x.slice(37,45);
+  return{no:m[1]+'-'+m[2],n:m[2],roc:+m[3],mo,id:+m[3]*100+mo,biz:/^\d{8}$/.test(buyer)&&buyer!=='00000000'};
+};
+const verdict=q=>{
+  const p=DATA.find(d=>d.id===q.id);
+  if(!p){
+    if(q.id<DATA[0].id)return{res:'已經過期',more:'過了領獎期限，不能領了',say:'這張已經過了領獎期限'};
+    if(q.id<DATA[DATA.length-1].id)return{res:'查不到這一期',more:'請看財政部網站',say:'查不到這一期的號碼'};
+    const d=new Date(Date.UTC(q.roc+1911,q.mo+1,25,8)),day=(d.getUTCMonth()+1)+'月25日';
+    return new Date()<d?{res:'還沒開獎',more:day+'開獎，發票先留著',say:'這張還沒開獎，請先留著'}:{res:'號碼還沒更新',more:'手機連上網路後再對一次，發票先留著',say:'新的號碼還沒更新，發票請先留著'};
+  }
+  const w=judge8(p,q.n);
+  if(!w)return{res:'沒有中獎',more:over(p)?'而且已經過了領獎期限':'',say:'沒有中獎'};
+  const late=over(p);
+  return{win:true,res:w[0]+' '+w[1],more:late?'但是已經過了領獎期限':q.biz?'有打統編，公司行號的發票不能領獎':dueText(p)+'前要去領',say:(late||q.biz?'這張對中':'恭喜！中了')+SAY[w[0]]+(late?'，但是已經過了領獎期限':q.biz?'，但是有打統編，公司行號的發票不能領獎':'')};
+};
+const show=(num,res,more,win)=>{$('cnum').textContent=num;$('cres').textContent=res;$('cmore').textContent=more;$('out').className=win?'win':'';$('next').hidden=!win;hold=!!win};
+const found=q=>{
+  const now=Date.now(),same=q.no===lastNo&&now-lastAt<4000;
+  lastNo=q.no;lastAt=now;
+  if(same)return;
+  const v=verdict(q);
+  show(q.roc+'年 '+q.mo+'、'+(q.mo+1)+'月　'+q.no,v.res,v.more,v.win);
+  $('tip').textContent=v.win?'':'可以直接掃下一張';
+  say(v.say,!!v.win);
+};
+const native=async()=>{const d=new BarcodeDetector({formats:['qr_code']});return async()=>(await d.detect(cv)).map(b=>b.rawValue)};
+const ready=()=>reader||(reader=new Promise((yes,no)=>{
+  const k=document.createElement('script');k.src='zxing.js';k.onload=yes;k.onerror=no;document.head.appendChild(k);
+}).then(()=>ZXingWASM.prepareZXingModule({overrides:{locateFile:f=>new URL(f,document.baseURI).href},fireImmediately:true}))
+.then(()=>async()=>(await ZXingWASM.readBarcodes(cx.getImageData(0,0,cv.width,cv.height),{formats:['QRCode'],maxNumberOfSymbols:4,tryHarder:true})).filter(b=>b.isValid).map(b=>b.text))
+.catch(e=>{if('BarcodeDetector' in window)return native();reader=null;throw e}));
+const loop=async(my,scan)=>{
+  const v=$('vid');
+  while(live&&live.my===my){
+    if(!hold&&v.videoWidth&&!document.hidden){
+      // 輪流看整個畫面和中間放大，遠近都讀得到
+      const f=turn++%2?.6:1,w=v.videoWidth*f,h=v.videoHeight*f,k=Math.min(1,1400/Math.max(w,h));
+      cv.width=Math.round(w*k);cv.height=Math.round(h*k);
+      cx.drawImage(v,(v.videoWidth-w)/2,(v.videoHeight-h)/2,w,h,0,0,cv.width,cv.height);
+      let list=[];
+      try{list=await scan()}catch(e){}
+      if(!live||live.my!==my)return;
+      const q=list.map(parse).find(Boolean);
+      if(q&&!hold){rightSeen=0;found(q)}
+      else if(list.some(x=>x.startsWith('**'))&&++rightSeen===6)$('tip').textContent='再往左一點，左邊的方塊也要拍到';
+    }
+    await new Promise(f=>setTimeout(f,120));
+  }
+};
+const stop=()=>{if(live&&live.s)live.s.getTracks().forEach(x=>x.stop());live=null;$('vid').srcObject=null;$('lamp').hidden=true};
+const start=async()=>{
+  const my=++busy;live={my};lastNo='';rightSeen=0;
+  $('tip').textContent=HINT;show('','正在打開相機…','');
+  const bad=(a,b)=>{if(live&&live.my===my){stop();$('tip').textContent='';show('',a,b)}};
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return bad('這裡不能開相機','請用手機瀏覽器打開，或改用按的');
+  let st;
+  try{st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}})}
+  catch(e){return bad(e.name==='NotAllowedError'?'相機沒有允許':'相機打不開',e.name==='NotAllowedError'?'請在瀏覽器設定允許相機，或改用按的':'可能被別的 App 使用中，或改用按的')}
+  if(!live||live.my!==my)return st.getTracks().forEach(x=>x.stop());
+  live.s=st;$('vid').srcObject=st;
+  const tr=st.getVideoTracks()[0],cap=tr.getCapabilities?tr.getCapabilities():{};
+  if(cap.focusMode&&cap.focusMode.includes('continuous'))tr.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
+  $('lamp').hidden=!cap.torch;$('lamp').textContent='開燈';$('lamp').setAttribute('aria-pressed',false);
+  try{await $('vid').play()}catch(e){}
+  let scan;
+  try{scan=await ready()}catch(e){return bad('掃描功能載入失敗','請連上網路再試，或改用按的')}
+  if(!live||live.my!==my)return;
+  show('','請對準發票','');
+  loop(my,scan);
+};
+const shut=()=>{stop();hush();$('cam').hidden=true;document.body.style.overflow='';$('go').focus({preventScroll:true})};
+$('go').addEventListener('click',()=>{
+  $('cam').hidden=false;document.body.style.overflow='hidden';$('shut').focus({preventScroll:true});
+  history.pushState({cam:1},'');say(HINT,true);start();
+});
+$('shut').addEventListener('click',()=>{if(history.state&&history.state.cam)history.back();else shut()});
+addEventListener('popstate',()=>{if(!$('cam').hidden)shut()});
+$('next').addEventListener('click',()=>{hush();lastAt=Date.now();$('tip').textContent=HINT;show('','請對準下一張發票','')});
+$('lamp').addEventListener('click',()=>{
+  const on2=$('lamp').getAttribute('aria-pressed')!=='true';
+  live&&live.s&&live.s.getVideoTracks()[0].applyConstraints({advanced:[{torch:on2}]}).then(()=>{$('lamp').setAttribute('aria-pressed',on2);$('lamp').textContent=on2?'關燈':'開燈'}).catch(()=>{});
+});
+document.addEventListener('visibilitychange',()=>{if($('cam').hidden)return;if(document.hidden)stop();else if(!hold)start()});
+
 const ok=q=>q&&[q.special,q.grand,...q.first].every(n=>/^\d{8}$/.test(n))&&q.first.length===3&&q.months.length===2&&q.due.length===3;
 let seen='';
 const refresh=()=>fetch('numbers.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
